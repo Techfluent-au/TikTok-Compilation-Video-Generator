@@ -6,3 +6,4 @@ Pyftpdlib
 Pydub
 mysql-connector-python
 PyTikTokAPI
+pytest
