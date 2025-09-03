@@ -5,6 +5,8 @@ import clientUI
 import os
 import client
 import sys
+import logging
+import logging_config
 
 current_path = os.path.dirname(os.path.realpath(__file__))
 script = None
@@ -30,7 +32,7 @@ def init():
 
 sys._excepthook = sys.excepthook
 def exception_hook(exctype, value, traceback):
-    print(exctype, value, traceback)
+    logging.error("Unhandled exception:", exc_info=(exctype, value, traceback))
     sys._excepthook(exctype, value, traceback)
     sys.exit(1)
 sys.excepthook = exception_hook
@@ -49,11 +51,14 @@ def deleteAllFilesInPath(path):
             if os.path.isfile(file_path):
                 os.unlink(file_path)
         except Exception as e:
-            print(e)
+            logging.error("Error deleting file %s: %s", file_path, e)
 
 if __name__ == "__main__":
+    logging_config.setup_logging()
     current_directory = os.path.dirname(os.path.realpath(__file__))
     os.chdir(current_directory)
+    logging.info("Changed directory to %s", current_directory)
+
     settings.generateConfigFile()
     if not os.path.exists("TempClips"):
         os.mkdir("TempClips")
@@ -63,30 +68,12 @@ if __name__ == "__main__":
         os.mkdir("Finished Videos")
         os.mkdir("Intervals")
         os.mkdir("Save Data")
+        logging.info("Created temporary directories.")
 
 
     else:
         deleteAllFilesInPath("TempClips")
+        logging.info("Cleaned temporary directories.")
 
     client.requestGames()
     init()
-
-    #requestGames()
-    #requestClips("Warzone", 10)
-    #connectFTP()
-
-    pass
-    #
-    # while len(getFileNames(f'{current_path}/Assets/Music')) == 0:
-    #     print(f"No music files in directory: '{current_path}/Assets/Music'. Please add some!")
-    #     sleep(5)
-    #
-    # while len(getFileNames(f'{current_path}/Assets/Intros')) == 0:
-    #     print(f"No intro videos in directory: '{current_path}/Assets/Intros'. Please add some!")
-    #     sleep(5)
-    #
-    # while len(getFileNames(f'{current_path}/Assets/Intervals')) == 0:
-    #     print(f"No intro videos in directory: '{current_path}/Assets/Intervals'. Please add some!")
-    #     sleep(5)
-    #
-    #init()

@@ -1,6 +1,7 @@
 import os
 import configparser
 from sys import platform
+import logging
 
 currentPath = os.path.dirname(os.path.realpath(__file__))
 
@@ -48,7 +49,7 @@ else:
 
 def generateConfigFile():
     if not os.path.isfile(configpath):
-        print("Could not find config file in location %s, creating a new one" % configpath)
+        logging.warning("Could not find config file in location %s, creating a new one", configpath)
         config.add_section("server_details")
         config.set("server_details", 'address', '127.0.0.1')
         config.set("server_details", 'http_port', '8000')
@@ -71,7 +72,7 @@ def generateConfigFile():
         with open(configpath, 'w') as configfile:
             config.write(configfile)
     else:
-        print("Found config in location %s" % configpath)
+        logging.info("Found config in location %s", configpath)
         loadValues()
 
 def loadValues():
@@ -86,10 +87,10 @@ def loadValues():
     videoGeneratorHTTPPort = config.getint('video_generator_location', 'http_port')
     videoGeneratorFTPPort = config.getint('video_generator_location', 'ftp_port')
     videoGeneratorFTPUser = config.get('video_generator_location', 'ftp_user')
-    videoGeneratorFTPPassword = config.get('video_generator_location', 'ftp_password')
+    videoGeneratorFTPPassword = os.getenv("VIDEO_GENERATOR_FTP_PASSWORD", config.get('video_generator_location', 'ftp_password'))
     language = config.get('tiktok', 'language')
     s_v_web_id = config.get('tiktok', 's_v_web_id')
     tt_webid = config.get('tiktok', 'tt_webid')
     databasehost = config.get("mysql_database", 'databasehost')
     databaseuser = config.get("mysql_database", 'databaseuser')
-    databasepassword = config.get("mysql_database", 'databasepassword')
+    databasepassword = os.getenv("DATABASE_PASSWORD", config.get("mysql_database", 'databasepassword'))

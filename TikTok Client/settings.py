@@ -1,6 +1,7 @@
 import os
 import configparser
 from sys import platform
+import logging
 
 currentPath = os.path.dirname(os.path.realpath(__file__))
 
@@ -33,7 +34,7 @@ enforceFirstClip = True
 
 def generateConfigFile():
     if not os.path.isfile(configpath):
-        print("Could not find config file in location %s, creating a new one" % configpath)
+        logging.warning("Could not find config file in location %s, creating a new one", configpath)
         config.add_section("server_location")
         config.set("server_location", 'address', '127.0.0.1')
         config.set("server_location", 'server_http_port', '8000')
@@ -52,7 +53,7 @@ def generateConfigFile():
         with open(configpath, 'w') as configfile:
             config.write(configfile)
     else:
-        print("Found config in location %s" % configpath)
+        logging.info("Found config in location %s", configpath)
         loadValues()
 
 def loadValues():
@@ -64,7 +65,7 @@ def loadValues():
     HTTP_PORT = config.getint('server_location', 'server_http_port')
     FTP_PORT = config.getint('server_location', 'server_ftp_port')
     FTP_USER = config.get('auto_login', 'username')
-    FTP_PASSWORD = config.get('auto_login', 'password')
+    FTP_PASSWORD = os.getenv("FTP_PASSWORD", config.get('auto_login', 'password'))
     autoLogin = config.getboolean('auto_login', 'auto_login')
 
     enforceInterval = config.getboolean('video_settings', 'enforce_interval')

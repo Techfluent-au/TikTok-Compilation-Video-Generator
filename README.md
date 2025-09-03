@@ -1,4 +1,3 @@
-
 [![Contributors][contributors-shield]][contributors-url]
 [![Forks][forks-shield]][forks-url]
 [![Stargazers][stars-shield]][stars-url]
@@ -46,6 +45,7 @@
       <ul>
         <li><a href="#prerequisites">Prerequisites</a></li>
         <li><a href="#installation">Installation</a></li>
+        <li><a href="#security-notice">Security Notice</a></li>
       </ul>
     </li>
     <li><a href="#usage">Usage</a></li>
@@ -139,6 +139,28 @@ This is an example of how to list things you need to use the software and how to
    * Edit database details.
 3. Check and edit config file in `Tiktok Client` and `TikTok Video Generator`
 
+### Security Notice
+**Important:** It is strongly recommended that you use strong, unique passwords for your MySQL database and FTP server. Do not use weak or easily guessable passwords. We recommend using a password manager to generate and store your passwords securely.
+
+For enhanced security, you should avoid storing passwords in plaintext configuration files. This application now supports using environment variables to store sensitive data like passwords, which is a more secure practice. If an environment variable is set, it will be used instead of the value in the `config.ini` file.
+
+**Supported Environment Variables:**
+*   `DATABASE_PASSWORD`: The password for the MySQL database. Used by `TikTok Server`.
+*   `VIDEO_GENERATOR_FTP_PASSWORD`: The FTP password for the video generator. Used by `TikTok Server` and `TikTok Video Generator`.
+*   `FTP_PASSWORD`: The FTP password for the user. Used by `TikTok Client`.
+
+**Example of using environment variables:**
+
+1.  Set the environment variable in your terminal (Linux/macOS):
+    ```sh
+    export DATABASE_PASSWORD="your_strong_password"
+    ```
+    Or on Windows:
+    ```sh
+    set DATABASE_PASSWORD="your_strong_password"
+    ```
+2.  The application will automatically pick up and use this password.
+
 
 <!-- USAGE EXAMPLES -->
 ## Usage
@@ -157,7 +179,7 @@ This is an example of how to list things you need to use the software and how to
     py main.py
    ```
    *Edit clips
-   *Change duration, Intro, Outro and Interval.
+   *Change duration, Intro, Outro, and Interval.
    
 4. Go to `Tiktok Video Generator` and start.
 	```sh
@@ -256,105 +278,79 @@ This actually puts together the clips into a compilation video. It also generate
 
 ## Config File Explanation
 
-Additional settings that only take effect on start-up are stored in a config file for each program. Any changes made require a restart to the particular program.
+Additional settings that only take effect on start-up are stored in a config file for each program. Any changes made require a restart to the particular program. **Please ensure you set strong, unique passwords.**
 
 ### Server Config
 
 [server_details]
 
-* address = 127.0.0.1 <-- Server Address
-
-* http_port = 8000 <-- Server HTTP Port
-
-* ftp_port = 2121 <-- Server FTP Port
+* address = 127.0.0.1
+* http_port = 8000
+* ftp_port = 2121
 
 [video_generator_location]
 
-* address = 127.0.0.1 <-- Video Generator Address
-
-* http_port = 8001 <-- Video Generator HTTP Port
-
-* ftp_port = 2122 <-- Video Generator FTP Port
-
-* ftp_user = VidGen <-- Video Generator FTP Client name
-
-* ftp_password = password <-- Video Generator FTP Client password
+* address = 127.0.0.1
+* http_port = 8001
+* ftp_port = 2122
+* ftp_user = VidGen
+* ftp_password =
 
 [tiktok]
 
-* language = en <-- Clip language
-
-* s_v_web_id = value <-- Get from TikTok Cookies , Read Above.
-
-* tt_webid = value <-- Get from TikTok Cookies , Read Above.
+* language = en
+* s_v_web_id =
+* tt_webid =
 
 [mysql_database]
 
-* databasehost = localhost <-- MySQL Server address
-
-* databaseuser = root <-- MySQL Server user
-
-* databasepassword =  <-- MySQL Server user password
+* databasehost = localhost
+* databaseuser = root
+* databasepassword =
 
 ### Video Editor Config
 
 [server_location]
 
-* address = 127.0.0.1 <-- Server address
-
-* server_http_port = 8000 <-- Server HTTP port
-
-* server_ftp_port = 2121 <-- Server FTP port
+* address = 127.0.0.1
+* server_http_port = 8000
+* server_ftp_port = 2121
 
 [auto_login]
 
-* username = admin <-- User registered in server
-
-* password = password <-- User registered in server’s password
-
-* auto_login = true <-- Insert the above details into the login window on startup
+* username = admin
+* password =
+* auto_login = true
 
 [video_settings]
 
-* enforce_interval = True <-- Forces you to select a interval for your video
-
-* enforce_intro = True <-- Forces you to select a intro for your video
-
-* enforce_outro = True <-- Forces you to select a outro for your video
-
-* enforce_firstclip = True <-- Forces you to select a first clip for your video
+* enforce_interval = True
+* enforce_intro = True
+* enforce_outro = True
+* enforce_firstclip = True
 
 ### Video Generator Config
 
 [video_generator_details]
 
-* address = 127.0.0.1 <-- Video Generator Address
-
-* http_port = 8001 <-- Video Generator HTTP port
-
-* ftp_port = 2122 <-- Video Generator FTP port
-
-* ftp_user = VidGen <-- Video Generator FTP user
-
-* ftp_password = password <-- Video Generator FTP user’s password
+* address = 127.0.0.1
+* http_port = 8001
+* ftp_port = 2122
+* ftp_user = VidGen
+* ftp_password =
 
 [server_location]
 
-* address = 127.0.0.1 <-- Server address
-
-* http_port = 8000 <-- Server HTTP port
-
-* ftp_port = 2121 <-- Server FTP port
+* address = 127.0.0.1
+* http_port = 8000
+* ftp_port = 2121
 
 [rendering]
 
-* fps = 30 <-- FPS to render video at if useMinimumFps or useMaximumFps are both true
-
-* useMinimumFps = True <-- Sets all the individual clips FPS to the lowest FPS of the clips (recommended)
-
-* useMaximumFps = False <-- Sets all the individual clips FPS to the highest FPS of the clips
-
-* backupVideos = True <-- Will automatically backup each video send to the video generator. These can be rerendered or deleted via the UI
+* fps = 30
+* useMinimumFps = True
+* useMaximumFps = False
+* backupVideos = True
 
 
 <!-- MARKDOWN LINKS & IMAGES -->

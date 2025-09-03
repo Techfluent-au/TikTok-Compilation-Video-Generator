@@ -10,13 +10,12 @@ import database
 import scriptwrapper
 from copy import deepcopy
 import random
-import pickle
 import os
 import settings
 import ftplib
 import requests
 from time import sleep
-import traceback, sys
+import logging
 
 current_path = os.path.dirname(os.path.realpath(__file__))
 
@@ -48,18 +47,17 @@ def getClips(filter, amount):
     clips = database.getFilterClipsByStatusLimit(filter, "DOWNLOADED", amount)
     files = []
     for clip in clips:
-        info = {"id" : clip.id, "mp4" : clip.mp4, "author_name" : clip.author_name, "duration" : clip.estDuration, "clip_title" : clip.text,
-                "diggCount" : clip.diggCount, "shareCount" : clip.shareCount, "playCount" : clip.playCount, "commentCount" : clip.commentCount}
+        info = {"id" : clip['id'], "mp4" : clip['mp4'], "author_name" : clip['author_name'], "duration" : clip['estDuration'], "clip_title" : clip['text'],
+                "diggCount" : clip['diggCount'], "shareCount" : clip['shareCount'], "playCount" : clip['playCount'], "commentCount" : clip['commentCount']}
         files.append(info)
     return files
-    #print(files)
 
 def getClipsWithoutIds(game, amount, ids):
     clips = database.geClipsByStatusWithoutIds(game, "DOWNLOADED", amount, ids)
     files = []
     for clip in clips:
-        info = {"id" : clip.id, "mp4" : clip.mp4, "author_name" : clip.author_name, "duration" : clip.estDuration, "clip_title" : clip.text,
-                "diggCount" : clip.diggCount, "shareCount" : clip.shareCount, "playCount" : clip.playCount, "commentCount" : clip.commentCount}
+        info = {"id" : clip['id'], "mp4" : clip['mp4'], "author_name" : clip['author_name'], "duration" : clip['estDuration'], "clip_title" : clip['text'],
+                "diggCount" : clip['diggCount'], "shareCount" : clip['shareCount'], "playCount" : clip['playCount'], "commentCount" : clip['commentCount']}
         files.append(info)
     return files
 
@@ -79,10 +77,10 @@ def uploadVideo(message):
     new_json = scriptwrapper.reformatPartialJson(message)
 
     random_name = str(random.randint(0, 100000))
-    print(f'VideoData/vid{random_name}.save')
+    logging.info(f'VideoData/vid{random_name}.save')
     with open(f'VideoData/vid{random_name}.json', 'w') as f:
         json.dump(new_json, f)
-    print(new_json)
+    logging.info(new_json)
     return True
 
 
@@ -98,12 +96,12 @@ def sendVideoContentToVidGenerator(file):
         ftp.login(settings.videoGeneratorFTPUser, settings.videoGeneratorFTPPassword)
         ftp.cwd('Temp')
         folder_name = file.replace(".json", "")
-        print("Sending %s to video generator" % folder_name)
+        logging.info("Sending %s to video generator", folder_name)
         saveName = file
         try:
             ftp.mkd(folder_name)
         except ftplib.error_perm as e:
-            print(e)
+            logging.warning("Could not create directory on FTP server: %s", e)
         ftp.cwd('/Temp/%s/' % folder_name)
         jsonFile = None
         jsonFileCopy = None
@@ -132,26 +130,22 @@ def sendVideoContentToVidGenerator(file):
         r = requests.get(f'http://{vidgenhttpaddress}/sendscript', json=jsonFile,  headers={'Accept-Encoding': None})
         sucess = r.json()["received"]
         os.remove(settings.video_data_path + "/" + str(saveName) + ".json")
-        print("Done sending %s" % folder_name)
+        logging.info("Done sending %s", folder_name)
 
         for clip in jsonFileCopy["clips"]:
             mp4 = clip["mp4"]
             try:
                 if "UploadedFiles" in mp4:
-                    print("Deleting %s" % mp4)
+                    logging.info("Deleting %s", mp4)
                     os.remove(mp4)
                 else:
-                    print("deleting %s/%s.mp4" % (settings.vid_filepath, mp4))
+                    logging.info("deleting %s/%s.mp4", settings.vid_filepath, mp4)
                     os.remove("%s/%s.mp4" % (settings.vid_filepath, mp4))
             except Exception as e:
-                print("could not delete mp4 %s" % mp4)
+                logging.warning("could not delete mp4 %s", mp4)
 
-
-            #print(clip["mp4"])
-            #print(clip["keep"])
-        #print(ftp.nlst())
     except ConnectionRefusedError:
-        print("Video Generator is offline")
+        logging.warning("Video Generator is offline")
 
 def VideoGeneratorCommunications():
     while True:
@@ -178,7 +172,7 @@ def VideoGeneratorRenderStatus():
             render_message = renderData["render_message"]
 
         except Exception:
-            print("video generator offline")
+            logging.warning("video generator offline")
 
 
 def startFTPServer():
@@ -242,42 +236,33 @@ class HTTPHandler(http.server.BaseHTTPRequestHandler):
                 finishedvideos = getFinishedVideosList()
                 self.wfile.write(json.dumps({'videos': finishedvideos}).encode())
             elif "/getrenderinfo" == self.path:
-
-
                 render_data = {'max_progress': max_progress,
                                              "current_progress" : current_progress,
                                              "render_message" : render_message}
                 self.wfile.write(json.dumps(render_data).encode())
         except Exception as e:
-            print(e)
-            traceback.print_exc(file=sys.stdout)
-        #self.wfile.write(json.dumps({'hello': 'world', 'received': 'ok'}).encode())
+            logging.error("Error in HTTP GET request", exc_info=True)
 
-    # POST echoes the message adding a JSON field
     def do_POST(self):
         ctype, pdict = cgi.parse_header(self.headers.getheader('content-type'))
 
-        # refuse to receive non-json content
         if ctype != 'application/json':
             self.send_response(400)
             self.end_headers()
             return
 
-        # read the message and convert it into a python dictionary
         length = int(self.headers.getheader('content-length'))
         message = json.loads(self.rfile.read(length))
 
-        # add a property to the object, just to mess with data
         message['received'] = 'ok'
 
-        # send the message back
         self._set_headers()
         self.wfile.write(json.dumps(message))
 
 
 def startHTTPServer():
     with socketserver.TCPServer((settings.serveraddress, settings.HTTP_PORT), HTTPHandler) as httpd:
-        print("serving at port", settings.HTTP_PORT)
+        logging.info("serving at port %s", settings.HTTP_PORT)
         httpd.serve_forever()
 
 
@@ -285,23 +270,23 @@ def createDefaultUserTable():
     return [(settings.videoGeneratorFTPUser, settings.videoGeneratorFTPPassword)]
 
 def saveUsersTable():
-    print(f'Saving users table')
+    logging.info('Saving users table')
     with open(f"{current_path}/usertable.save", 'wb') as pickle_file:
+        import pickle
         pickle.dump(usersList, pickle_file)
 
 
 def init():
     global usersList
     if not os.path.exists(f"{current_path}/usertable.save"):
-        print("Didn't find users table creating new one.")
+        logging.warning("Didn't find users table creating new one.")
         usersList = createDefaultUserTable()
         saveUsersTable()
     else:
         with open(f'{current_path}/usertable.save', 'rb') as pickle_file:
-            print("Found users table.")
+            import pickle
+            logging.info("Found users table.")
             usersList = pickle.load(pickle_file)
 
     Thread(target=startFTPServer).start()
     Thread(target=startHTTPServer).start()
-
-

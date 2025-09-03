@@ -2,10 +2,11 @@ import subprocess
 import os
 import math
 import datetime
-import pickle
+import json
 import database
 import random
 import settings
+import logging
 current_path = os.path.dirname(os.path.realpath(__file__))
 
 
@@ -31,13 +32,13 @@ def reformatPartialJson(videojson):
 
         if not used:
             mp4path = "%s/%s.mp4" % (settings.vid_filepath, uploadMp4)
-            print("Clip %s is not used, deleting" % mp4path)
+            logging.info("Clip %s is not used, deleting", mp4path)
             os.remove(mp4path)
 
         if not isUpload:
             oldwrapper = database.getClipById(id)
             database.updateStatus(id, "USED")
-            clip["author_name"] = oldwrapper.author_name
+            clip["author_name"] = oldwrapper["author_name"]
             final_clips.append(clip)
         else:
             streamer_name = ""
@@ -68,10 +69,8 @@ def reformatPartialJson(videojson):
     if outroClip is not None:
         final_clips.append(outroClip)
 
-    #print(final_clips)
     videojson["clips"] = final_clips
     videojson["name"] = name
-    #print(videojson)
     return videojson
 
 
@@ -82,7 +81,7 @@ def createTwitchVideoFromJSON(videojson):
 
 
     for clip in clips:
-        print(clip)
+        logging.info("Processing clip: %s", clip)
         id = clip["id"]
         audio = clip["audio"]
         used = clip["keep"]
@@ -94,8 +93,8 @@ def createTwitchVideoFromJSON(videojson):
 
         if not isUpload:
             oldwrapper = database.getClipById(id)
-            oldwrapper.audio = audio
-            oldwrapper.isUsed = used
+            oldwrapper["audio"] = audio
+            oldwrapper["isUsed"] = used
 
             final_clips.append(oldwrapper)
             database.updateStatus(id, "USED")
@@ -113,13 +112,23 @@ def createTwitchVideoFromJSON(videojson):
                 channel_url = f"https://www.twitch.tv/{new_name}"
                 streamer_name = new_name
 
-            wrapper = ClipWrapper(id, url, streamer_name, title, channel_url)
-            wrapper.mp4 = uploadMp4
-            wrapper.vid_duration = uploadDuration
-            wrapper.isIntro = isIntro
-            wrapper.audio = audio
-            wrapper.isUsed = used
-
+            wrapper = {
+                "id": id,
+                "url": url,
+                "author_name": streamer_name,
+                "audio": audio,
+                "isUsed": used,
+                "mp4": uploadMp4,
+                "isIntro": isIntro,
+                "vid_duration": uploadDuration,
+                "createTime": 0,
+                "text": title,
+                "diggCount": 0,
+                "shareCount": 0,
+                "playCount": 0,
+                "commentCount": 0,
+                "estDuration": 0,
+            }
             final_clips.append(wrapper)
 
     video = TikTokVideo(final_clips)
@@ -127,9 +136,13 @@ def createTwitchVideoFromJSON(videojson):
 
 
 def saveTwitchVideo(video):
+    # NOTE: This still uses pickle. The saved video object will now contain
+    # dictionaries instead of ClipWrapper objects. This may need to be
+    # addressed in the future if these .save files are used.
     random_name = str(random.randint(0, 100000))
-    print(f'VideoData/vid{random_name}.save')
-    with open(f'VideoData/vid{random_name}.save' 'wb') as pickle_file:
+    logging.info('Saving video data to VideoData/vid%s.save', random_name)
+    with open(f'VideoData/vid{random_name}.save', 'wb') as pickle_file:
+        import pickle
         pickle.dump(video, pickle_file)
 
 
@@ -157,11 +170,6 @@ class ClipWrapper():
         self.playCount = playCount
         self.commentCount = commentCount
         self.estDuration = duration
-
-
-        #Getting duration of video clips to trim a percentage of the beginning off
-
-
 
 
 class ScriptWrapper():
@@ -192,7 +200,7 @@ class ScriptWrapper():
             self.scriptMap[i] = copy1
             self.rawScript[i] = copy2
         else:
-            print("already at bottom!")
+            logging.warning("already at bottom!")
 
     def moveUp(self, i):
         if i < len(self.scriptMap) - 1:
@@ -205,7 +213,7 @@ class ScriptWrapper():
             self.scriptMap[i] = copy1
             self.rawScript[i] = copy2
         else:
-            print("already at top!")
+            logging.warning("already at top!")
 
     def setupScriptMap(self):
         for mainComment in self.rawScript:
@@ -220,10 +228,10 @@ class ScriptWrapper():
         self.scriptMap[mainCommentIndex] = False
 
     def setCommentStart(self, x, start):
-        self.rawScript[x].start_cut = start
+        self.rawScript[x]["start_cut"] = start
 
     def setCommentEnd(self, x, end):
-        self.rawScript[x].end_cut = end
+        self.rawScript[x]["end_cut"] = end
 
     def getCommentData(self, x, y):
         return self.rawScript[x][y]
@@ -249,7 +257,7 @@ class ScriptWrapper():
         for x, commentThread in enumerate(commentThreads):
             for y, comment in enumerate(commentThread):
                 if comment is True:
-                    word_count += len(self.rawScript[x][y].text.split(" "))
+                    word_count += len(self.rawScript[x][y]["text"].split(" "))
         return word_count
 
     def getEditedCharacterCount(self):
@@ -258,7 +266,7 @@ class ScriptWrapper():
         for x, commentThread in enumerate(commentThreads):
             for y, comment in enumerate(commentThread):
                 if comment is True:
-                    word_count += len(self.rawScript[x][y].text)
+                    word_count += len(self.rawScript[x][y]["text"])
         return word_count
 
 
@@ -274,3 +282,16 @@ class ScriptWrapper():
         return final_script
 
 
+class Filter():
+    def __init__(self, searchType, inputText, likeCount, shareCount, playCount, commentCount):
+
+        # trending author hashtags
+        self.searchType = searchType
+
+        # string or list
+        self.inputText = inputText
+
+        self.likeCount = likeCount
+        self.shareCount = shareCount
+        self.playCount = playCount
+        self.commentCount = commentCount

@@ -3,6 +3,7 @@ from PyQt5 import QtWidgets
 from PyQt5.QtCore import *
 from PyQt5 import QtGui
 import scriptwrapper
+from scriptwrapper import Filter
 from PyQt5.QtMultimedia import QMediaPlayer, QMediaPlaylist, QMediaContent
 from PyQt5.QtCore import QDir, Qt, QUrl, pyqtSignal, QPoint, QRect, QObject
 from PyQt5.QtMultimedia import QMediaContent, QMediaPlayer, QVideoFrame, QAbstractVideoSurface, QAbstractVideoBuffer, QVideoSurfaceFormat
@@ -11,21 +12,6 @@ import database
 import os
 
 current_path = os.path.dirname(os.path.realpath(__file__))
-
-class Filter():
-    def __init__(self, searchType, inputText, likeCount, shareCount, playCount, commentCount):
-
-        # trending author hashtags
-        self.searchType = searchType
-
-        # string or list
-        self.inputText = inputText
-
-        self.likeCount = likeCount
-        self.shareCount = shareCount
-        self.playCount = playCount
-        self.commentCount = commentCount
-
 
 
 class FilterCreationWindow(QMainWindow):
@@ -131,16 +117,6 @@ class FilterCreationWindow(QMainWindow):
             return
 
         filter = Filter(filterType, inputText, likeAmount, shareAmount, playAmount, commentAmount)
-        database.addFilter(filterName, filter)
+        database.addFilter(filterName, filter.__dict__)
         self.window.update_combo_box_filter.emit()
         self.close()
-
-
-
-
-
-
-
-
-
-

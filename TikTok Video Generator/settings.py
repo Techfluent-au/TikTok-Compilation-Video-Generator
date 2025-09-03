@@ -1,6 +1,7 @@
 import os
 import configparser
 from sys import platform
+import logging
 currentPath = os.path.dirname(os.path.realpath(__file__))
 
 
@@ -52,7 +53,7 @@ else:
 
 def generateConfigFile():
     if not os.path.isfile(configpath):
-        print("Could not find config file in location %s, creating a new one" % configpath)
+        logging.warning("Could not find config file in location %s, creating a new one", configpath)
         config.add_section("video_generator_details")
         config.set("video_generator_details", 'address', '127.0.0.1')
         config.set("video_generator_details", 'http_port', '8001')
@@ -74,7 +75,7 @@ def generateConfigFile():
         with open(configpath, 'w') as configfile:
             config.write(configfile)
     else:
-        print("Found config in location %s" % configpath)
+        logging.info("Found config in location %s", configpath)
         loadValues()
 
 def loadValues():
@@ -85,7 +86,7 @@ def loadValues():
     FTP_PORT = config.getint('video_generator_details', 'ftp_port')
     HTTP_PORT = config.getint('video_generator_details', 'http_port')
     FTP_USER = config.get('video_generator_details', 'FTP_USER')
-    FTP_PASSWORD = config.get('video_generator_details', 'FTP_PASSWORD')
+    FTP_PASSWORD = os.getenv("VIDEO_GENERATOR_FTP_PASSWORD", config.get('video_generator_details', 'FTP_PASSWORD'))
 
 
     server_address = config.get('server_location', 'address')
@@ -95,4 +96,3 @@ def loadValues():
     useMinimumFps = config.getboolean('rendering', 'useMinimumFps')
     useMaximumFps = config.getboolean('rendering', 'useMaximumFps')
     backupVideos = config.getboolean('rendering', 'backupVideos')
-
